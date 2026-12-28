@@ -1,5 +1,5 @@
-// מטמון הדרך: שומר את המשחק בטלפון, כדי שייפתח גם בלי קליטה. גרסת בנייה: e992e36ed9
-const C='matmon-e992e36ed9',SHELL=['./','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'],WAIT=3000;
+// מטמון הדרך: שומר את המשחק בטלפון, כדי שייפתח גם בלי קליטה. גרסת בנייה: 0f05f30dc9
+const C='matmon-0f05f30dc9',SHELL=['./','/a/game.24b2396108.css','/a/game.902e7536af.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'],WAIT=3000;
 const shell=()=>caches.match(new URL('./',self.registration.scope).href,{ignoreSearch:true});
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'no-cache'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('matmon-')&&x!=C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
@@ -12,4 +12,5 @@ const nav=e=>{const r=e.request,k=new URL(r.url);k.search='';k.hash='';
   return Promise.race([net,new Promise((z,n)=>setTimeout(n,WAIT))]).catch(()=>old().then(x=>x||net)).catch(()=>fetch(r))};
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!='GET')return;const u=new URL(r.url);if(u.origin!=location.origin)return;
   if(r.mode=='navigate'){e.respondWith(nav(e));return}
-  e.respondWith(caches.match(r,{ignoreSearch:true}).then(h=>h||fetch(r)))});
+  // קבצי המשחק נשמרים גם כשהם מגיעים מהרשת, כדי שדף חדש לא יישאר בלי הקוד שלו כשאין קליטה
+  e.respondWith(caches.match(r,{ignoreSearch:true}).then(h=>h||fetch(r).then(s=>{if(s.ok&&u.pathname.startsWith('/a/')){const k=s.clone();e.waitUntil(caches.open(C).then(c=>c.put(r,k)))}return s})))});
