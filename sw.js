@@ -1,5 +1,5 @@
-// מטמון הדרך: שומר את המשחק בטלפון, כדי שייפתח גם בלי קליטה. גרסת בנייה: 65a6a84f79
-const C='matmon-65a6a84f79',SHELL=['./','/a/game.c0a56dda0a.css','/a/game.7ae386d45c.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'],WAIT=3000;
+// מטמון הדרך: שומר את המשחק בטלפון, כדי שייפתח גם בלי קליטה. גרסת בנייה: cfeb851ab2
+const C='matmon-cfeb851ab2',SHELL=['./','/a/game.1d239d09e0.css','/a/game.2fda351799.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'],WAIT=3000;
 const shell=()=>caches.match(new URL('./',self.registration.scope).href,{ignoreSearch:true});
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL.map(u=>new Request(u,{cache:'no-cache'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('matmon-')&&x!=C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
