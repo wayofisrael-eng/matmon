@@ -89,7 +89,7 @@ if (GP) {
     } catch (e) { if (e.code === 404 || e.code === 410) return void (app.innerHTML = gone); if (x && x.m) return go(x); app.innerHTML = '<main class="scr"><h1>אין חיבור</h1><p>כדי לפתוח את הקישור בפעם הראשונה צריך קליטה.</p><button class="big" onclick="location.reload()">לנסות שוב</button></main>'; }
   })(); return;
 }
-const DEMO = /[#&]demo\b/.test(H), LIVE = GI && GI.role === 'home' ? GI.id : /^[0-9a-f]{12}$/.test(g('v')) ? g('v') : '', RT = unpack(g('r')); let homeMode = /[#&]b=1/.test(H);
+const DEMO = /[#&]demo\b/.test(H), LIVE = GI ? GI.id : /^[0-9a-f]{12}$/.test(g('v')) ? g('v') : ''; let RT = unpack(g('r')); let homeMode = /[#&]b=1/.test(H);
 const HRT = /^[0-9a-f]{12}$/.test(g('h')) ? g('h') : '';
 // ---------- the page of whoever is at home ----------
 let HS = null, hAtT = 0, hTimer = null; const HWORD = ['הכול בסדר', 'ממשיכים', 'עוצרים רגע', 'חכו לנו', 'צריך עזרה', 'עצרנו לקפה', 'פנינו לא נכון', 'הגענו', ''], hhmm = t => new Date(t * 1000).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', timeZone: TZ }), hago = t => { const m = Math.round((Date.now() / 1000 - t) / 60); return m < 2 ? 'עכשיו' : m < 60 ? `לפני ${m} דקות` : `ב-${hhmm(t)}`; };
@@ -108,37 +108,47 @@ async function homePull(now) { if (document.hidden && !now) return; try { HS = a
 function homeStart() { homePage(); homePull(true); hTimer = setInterval(homePull, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden && HS && HS.on !== 2) homePull(); }); }
 if (GI && !RT) {
   if (GI.role === 'home') { homeStart(); app.addEventListener('click', e => { const t = e.target.closest('button'); if (t && t.dataset.a === 'heart') { post0(t); } }); return; }
-  app.innerHTML = `<main class="scr"><h1>משחק לדרך</h1><p>${esc(GI.by)} שלח לכם משחק. הפעם נוסעים בלי מסלול קבוע, ולכן משחקים במטמון הדרך: 12 שבטים, 12 אבנים.</p><a class="b big" href="/?2027">מתחילים</a></main>`; return;
 }
 function post0(t) { t.disabled = true; t.textContent = '♥ נשלח'; fetch(SRV + '/heart', { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', body: JSON.stringify({ id: HRT, w: 'h' }) }).catch(() => { t.textContent = 'לא נשלח. אין חיבור'; }); setTimeout(() => { if (t.isConnected) { t.disabled = false; t.textContent = '♥ לשלוח לב לרכב'; } }, 4000); }
+// ---------- a drive with no route (0.44): there is no line to follow, so the line is the way they really drive. It grows on the map behind the jeep, and a stop comes up every few kilometres; near a place of the Bible, it is that place ----------
+const OPEN = !!(GI && !RT), OK = OPEN ? 'masa.o.' + GI.id + GI.i : '', OS = OPEN ? Object.assign({ L: [], st: [], nx: 700 }, LS.get(OK, {})) : null; if (OPEN) RT = { name: 'הדרך שלנו', L: OS.L };
 if (!RT) { app.innerHTML = `<main class="scr"><h1>המסע שלנו</h1><p>כאן מופיע המסלול של הנסיעה שלכם, במשחק. הקישור מגיע מהנהג: ב״מסעי״, במסך של המסלול, ״לא נוסעים לבד?״, ואז ״ילדים״.</p><p class="soft">הקישור שפתחתם לא שלם. מבקשים אותו שוב, או משחקים בינתיים:</p><a class="b big" href="/?2027">למטמון הדרך</a>${albumBtn()}</main>`; app.addEventListener('click', albClick); return; }
-const L = RT.L, cum = [0]; for (let i = 1; i < L.length; i++) cum.push(cum[i - 1] + hav(L[i - 1], L[i])); const TOT = cum[cum.length - 1], KEY = 'masa.' + g('r').slice(0, 40).replace(/\W/g, '') + g('r').length;
+const L = RT.L, cum = [0]; for (let i = 1; i < L.length; i++) cum.push(cum[i - 1] + hav(L[i - 1], L[i])); let TOT = cum[cum.length - 1]; const KEY = OPEN ? OK + '.m' : 'masa.' + g('r').slice(0, 40).replace(/\W/g, '') + g('r').length;
 function proj(p, from) {
   let best = null; for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i], k = Math.cos(a[1] * R), dx = (b[0] - a[0]) * k, dy = b[1] - a[1], q = dx * dx + dy * dy, t = q ? Math.max(0, Math.min(1, ((p[0] - a[0]) * k * dx + (p[1] - a[1]) * dy) / q)) : 0, c = [a[0] + (b[0] - a[0]) * t, a[1] + dy * t], d = hav(p, c), s = cum[i - 1] + (cum[i] - cum[i - 1]) * t, w = d + (from == null ? 0 : (s < from ? (from - s) * 0.08 : (s - from) * 0.02)); if (!best || w < best.w) best = { w, d, s, i, side: dx * (p[1] - a[1]) - dy * (p[0] - a[0]) * k }; }
   return best;
 }
-const at = s => { s = Math.max(0, Math.min(TOT, s)); let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const t = (s - cum[i - 1]) / Math.max(1, cum[i] - cum[i - 1]); return [L[i - 1][0] + (L[i][0] - L[i - 1][0]) * t, L[i - 1][1] + (L[i][1] - L[i - 1][1]) * t]; };
+const at = s => { if (L.length < 2) return L[0] || [35, 31.5]; s = Math.max(0, Math.min(TOT, s)); let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const t = (s - cum[i - 1]) / Math.max(1, cum[i] - cum[i - 1]); return [L[i - 1][0] + (L[i][0] - L[i - 1][0]) * t, L[i - 1][1] + (L[i][1] - L[i - 1][1]) * t]; };
 // ---------- the same journey for everyone: what waits at each stop comes from the line itself, so every phone in the car (and in every car of the trip) sees the same thing at the same place, with no server ----------
-let seed = 7; for (const c of g('r')) seed = (seed * 31 + c.charCodeAt(0)) >>> 0; const rnd = n => { seed = (seed * 1664525 + 1013904223) >>> 0; return Math.floor(seed / 4294967296 * n); };
+let seed = 7; for (const c of OPEN ? GI.id : g('r')) seed = (seed * 31 + c.charCodeAt(0)) >>> 0; const rnd = n => { seed = (seed * 1664525 + 1013904223) >>> 0; return Math.floor(seed / 4294967296 * n); };
 const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const near = DATA.map(h => ({ h, pr: proj(h.p) })).filter(x => x.pr.d < 6000).sort((a, b) => a.pr.d - b.pr.d).slice(0, 9).sort((a, b) => a.pr.s - b.pr.s);
+const near = OPEN ? [] : DATA.map(h => ({ h, pr: proj(h.p) })).filter(x => x.pr.d < 6000).sort((a, b) => a.pr.d - b.pr.d).slice(0, 9).sort((a, b) => a.pr.s - b.pr.s);
 const step = Math.max(2500, Math.min(6000, TOT / 9)), ST = [], bare = s => s.replace(/[\u0591-\u05C7]/g, '').replace(/\u05BE/g, ' ');
-TALES.map(t => ({ t, pr: proj(t.p) })).filter(x => x.pr.d < 5000).sort((a, b) => a.pr.d - b.pr.d).slice(0, 8).forEach(x => ST.push({ k: 'site', s: Math.max(400, Math.min(TOT - 150, x.pr.s)), x }));
+(OPEN ? [] : TALES).map(t => ({ t, pr: proj(t.p) })).filter(x => x.pr.d < 5000).sort((a, b) => a.pr.d - b.pr.d).slice(0, 8).forEach(x => ST.push({ k: 'site', s: Math.max(400, Math.min(TOT - 150, x.pr.s)), x }));
 near.forEach(x => ST.push({ k: 'her', s: Math.max(300, Math.min(TOT - 200, x.pr.s)), x }));
 const FREE = mix(['spot', 'far', 'eyes', 'speed', 'spot', 'ask', 'story', 'eyes', 'spot', 'far']); let fi = 0;
-for (let s = Math.min(1200, TOT * 0.1); s < TOT - 600; s += step) if (!ST.some(q => Math.abs(q.s - s) < step * 0.45)) ST.push({ k: FREE[fi++ % FREE.length], s });
+if (!OPEN) for (let s = Math.min(1200, TOT * 0.1); s < TOT - 600; s += step) if (!ST.some(q => Math.abs(q.s - s) < step * 0.45)) ST.push({ k: FREE[fi++ % FREE.length], s });
 ST.sort((a, b) => a.s - b.s);
 const SPOT = mix(['רכב לבן', 'שלט חום', 'עץ בודד', 'אנטנה', 'בעל חיים', 'סלע ענק', 'משאית', 'ציפור', 'דגל', 'מגדל מים', 'עדר', 'אבן בצורת לב', 'גשר', 'ענן מצחיק', 'טרקטור', 'מישהו מנופף', 'פרח', 'סימון שביל']);
 const ASK = mix(['אם הייתם גרים כאן לפני אלפי שנים, איפה הייתם מקימים את האוהל, ולמה?', 'מה הדבר הראשון שהייתם לוקחים איתכם למסע של 40 יום במדבר?', 'ההורים עונים: לאן נסעתם כשהייתם בגיל שלנו, ומה הכי זכור לכם?', 'מי באוטו הכי טוב במציאת דרך? כל הנוסעים מצביעים, על שלוש.', 'ממציאים ביחד שם חדש לדרך הזאת. השם חייב להתחיל באות הראשונה של שם המשפחה.']);
 const TALE = mix(['מתחילים סיפור: ״פעם, בדיוק בדרך הזאת, הג׳יפ שלנו התחיל לדבר…״ כל אחד מוסיף משפט אחד.', 'מתחילים סיפור: ״מתחת לסלע הכי גדול בדרך חיכתה תיבה…״ כל אחד מוסיף משפט אחד.', 'מתחילים סיפור: ״היעל עצר אותנו באמצע הדרך ושאל שאלה…״ כל אחד מוסיף משפט אחד.']);
-ST.forEach((q, i) => { q.i = i; if (q.k === 'spot') q.v = [0, 1, 2, 3].map(j => SPOT[(i * 4 + j) % SPOT.length]); if (q.k === 'ask') q.v = ASK[i % ASK.length]; if (q.k === 'story') q.v = TALE[i % TALE.length]; if (q.k === 'her') { const o = mix(DATA.filter(h => h.n !== q.x.h.n && h.n.length < 14)).slice(0, 2); q.op = mix([q.x.h, ...o]); } });
+const fill = (q, i) => { q.i = i; if (q.k === 'spot') q.v = [0, 1, 2, 3].map(j => SPOT[(i * 4 + j) % SPOT.length]); if (q.k === 'ask') q.v = ASK[i % ASK.length]; if (q.k === 'story') q.v = TALE[i % TALE.length]; if (q.k === 'her') { const o = mix(DATA.filter(h => h.n !== q.x.h.n && h.n.length < 14)).slice(0, 2); q.op = mix([q.x.h, ...o]); } }; ST.forEach(fill);
+const oKeep = () => LS.set(OK, OS), oStop = r => { const q = { k: r.k, s: r.s }; if (r.k === 'her') { const h = DATA[r.x]; if (!h) return; q.x = { h, pr: r.pr }; } if (r.k === 'site') { const t = TALES[r.x]; if (!t) return; q.x = { t, pr: r.pr }; } ST.push(q); fill(q, ST.length - 1); }; if (OPEN) OS.st.forEach(oStop);
+function grow(p) {                                  // one more piece of the real way
+  if (!L.length) { L.push(p, [p[0] + 1e-6, p[1]]); cum.push(hav(L[0], L[1])); TOT = cum[1]; oKeep(); return true; }
+  const d = hav(L[L.length - 1], p); if (d < 35) return false; L.push([+p[0].toFixed(5), +p[1].toFixed(5)]); cum.push(TOT + d); TOT += d;
+  if (L.length > 2400) { const s = OS.st.map(q => q.s), k = L.filter((q, i) => i < 1 || i > 2300 || i % 2); L.splice(0, L.length, ...k); let c = 0; const old = TOT; cum.splice(0, cum.length, 0); for (let i = 1; i < L.length; i++) cum.push(c += hav(L[i - 1], L[i])); const f = c / old; TOT = c; M.s *= f; OS.nx *= f; OS.st.forEach((q, i) => { q.s = s[i] * f; ST[i].s = q.s; }); }
+  if (TOT >= OS.nx) { const by = (A, k, m) => A.map((h, x) => ({ x, d: hav(p, h.p) })).filter(q => q.d < m && !OS.st.some(o => o.k === k && o.x === q.x)).sort((a, b) => a.d - b.d)[0], t = by(TALES, 'site', 4000), h = by(DATA, 'her', 6000), z = L[Math.max(0, L.length - 4)], side = c => (p[0] - z[0]) * (c[1] - p[1]) - (p[1] - z[1]) * (c[0] - p[0]);
+    const r = t ? { k: 'site', x: t.x, pr: { d: t.d } } : h ? { k: 'her', x: h.x, pr: { d: h.d, side: side(DATA[h.x].p) } } : { k: ['spot', 'eyes', 'speed', 'ask', 'story'][OS.st.length % 5] }; r.s = TOT; OS.st.push(r); oStop(r); OS.nx = TOT + 3000; }
+  oKeep(); return true;
+}
 // ---------- what this phone remembers ----------
 const M = Object.assign({ who: [], done: [], s: 0, turn: 0, seen: 0, best: '', mom: [], hts: [], hn: 0 }, LS.get(KEY, {})); const keep = () => LS.set(KEY, M);
 let pos = null, off = 0, cardI = null, watch = null, spd = 0, last = null, raf = 0, jeep = M.s, liveT = 0, liveGone = false, poll = null, extra = null;
 const player = () => ANI[M.who[M.turn % Math.max(1, M.who.length)] || 0], km = m => m < 950 ? Math.round(m / 50) * 50 + ' מטר' : (m / 1000).toFixed(m < 9950 ? 1 : 0) + ' ק״מ';
 // ---------- screens ----------
 function start() {
-  app.innerHTML = `<main class="scr"><h1>המסע שלנו</h1>${GI ? `<p class="soft">${esc(GI.by)} שלח לכם משחק לדרך.</p>` : ''}<p class="q">${esc(RT.name || 'הדרך של היום')}</p><p class="soft">${km(TOT)}, ${ST.length} תחנות. המפה חשוכה, ונחשפת כשמתקדמים.</p>
+  app.innerHTML = `<main class="scr"><h1>המסע שלנו</h1>${GI ? `<p class="soft">${esc(GI.by)} שלח לכם משחק לדרך.</p>` : ''}<p class="q">${esc(RT.name || 'הדרך של היום')}</p><p class="soft">${OPEN ? (L.length > 2 ? `${km(TOT)} עד עכשיו. ` : '') + 'נוסעים בלי מסלול קבוע, ולכן המפה נבנית מהדרך האמיתית שלכם. כל כמה קילומטרים מחכה תחנה.' : `${km(TOT)}, ${ST.length} תחנות. המפה חשוכה, ונחשפת כשמתקדמים.`}</p>
     <h2>מי משחק?</h2><div class="who">${ANI.map((a, i) => `<button data-w="${i}" aria-pressed="${M.who.includes(i)}">${a[2]}${a[0]}</button>`).join('')}</div><p class="soft sm">כל אחד בוחר חיה. בלי שמות.</p>
     ${homeMode ? '<button class="big" data-a="home">מתחילים מהבית</button><button class="sec" data-a="car">בעצם אנחנו ברכב</button>' : '<button class="big" data-a="car">יוצאים לדרך</button><button class="sec" data-a="home">אנחנו נשארנו בבית</button>'}
     <p class="soft sm">הטלפון אצל הנוסעים, ואף פעם לא אצל הנהג. ברכב המשחק מבקש מיקום כדי להזיז את הג׳יפ. המיקום נשאר בטלפון הזה. משחק להנאה בלבד, בלי פרסים.</p>
@@ -151,8 +161,8 @@ function play() {
 const nextSt = () => ST.find(q => !M.done.includes(q.i) && q.s > M.s - 50);
 function panel() {
   const p = $('#pan'); if (!p) return; cardI = null; extra = null; const n = nextSt(), miss = ST.find(q => !M.done.includes(q.i) && q.s <= M.s);
-  const st = homeMode ? (LIVE ? (liveGone ? 'הנהג סיים לשתף. ממשיכים לשחק.' : liveT ? 'הג׳יפ במקום האמיתי, ' + ago(liveT) : 'מחכים למיקום מהנהג…') : '') : !pos ? 'מחפש איפה אתם…' : off > 2000 ? `אתם ${km(off)} מהמסלול. המשחק מתחיל כשמגיעים אליו.` : '';
-  p.innerHTML = `${st ? `<p class="soft">${st}</p>` : ''}${miss ? '<button class="big" data-a="open">יש תחנה שמחכה לכם</button>' : n ? `<p class="q">${n.k === 'her' ? 'מקום מהתנ״ך' : n.k === 'site' ? 'מקום עם סיפור' : 'התחנה הבאה'} בעוד ${km(n.s - M.s)}</p>${homeMode && !(LIVE && liveT && !liveGone) ? '<button class="big" data-a="step">ממשיכים בדרך</button>' : ''}` : `<p class="q">עברתם את כל התחנות!</p><button class="big" data-a="fin">לתמונה של המסע</button>`}
+  const st = homeMode ? (LIVE ? (liveGone ? 'הנהג סיים לשתף. ממשיכים לשחק.' : liveT ? 'הג׳יפ במקום האמיתי, ' + ago(liveT) : 'מחכים למיקום מהנהג…') : '') : !pos ? 'מחפש איפה אתם…' : OPEN ? '' : off > 2000 ? `אתם ${km(off)} מהמסלול. המשחק מתחיל כשמגיעים אליו.` : '';
+  p.innerHTML = `${st ? `<p class="soft">${st}</p>` : ''}${miss ? '<button class="big" data-a="open">יש תחנה שמחכה לכם</button>' : OPEN && !n ? `<p class="q">${L.length > 2 ? 'התחנה הבאה בעוד ' + km(Math.max(100, OS.nx - TOT)) : 'הדרך מתחילה כאן. נוסעים, והמפה נדלקת.'}</p>` : n ? `<p class="q">${n.k === 'her' ? 'מקום מהתנ״ך' : n.k === 'site' ? 'מקום עם סיפור' : 'התחנה הבאה'} בעוד ${km(n.s - M.s)}</p>${homeMode && !(LIVE && liveT && !liveGone) ? '<button class="big" data-a="step">ממשיכים בדרך</button>' : ''}` : `<p class="q">עברתם את כל התחנות!</p><button class="big" data-a="fin">לתמונה של המסע</button>`}
     <div class="row"><button class="sec" data-a="free">משחק עכשיו</button><button class="sec" data-a="mom">★ רגע יפה</button></div>${HRT ? `<button class="sec" data-a="heart">♥ ${homeMode ? 'לשלוח לב לרכב' : 'לשלוח לב הביתה'}</button>` : ''}`;
 }
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 2 ? 'עכשיו' : m < 60 ? `לפני ${m} דקות` : 'לפני יותר משעה. כנראה אין שם קליטה'; };
@@ -200,13 +210,13 @@ function heartOut(t) { if (Date.now() - hLast < 3000) return; hLast = Date.now()
 // ---------- the map: a night, and the way lights up behind the jeep ----------
 let W = 0, HH = 0, B = null;
 function size() { const c = $('#map'); if (!c) return; const r = c.parentNode.getBoundingClientRect(); if (r.width === W && r.height === HH && c.width > 300) return; const d = Math.min(2, devicePixelRatio || 1); W = r.width; HH = r.height; c.width = W * d; c.height = HH * d; c.getContext('2d').setTransform(d, 0, 0, d, 0, 0); draw(); }
-function frame(w, h, pad) { const xs = L.map(p => p[0]), ys = L.map(p => p[1]), k = Math.cos(ys[0] * R), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), z = Math.min((w - 2 * pad) / Math.max(0.002, (x1 - x0) * k), (h - 2 * pad) / Math.max(0.002, y1 - y0)); return p => [w / 2 + (p[0] - (x0 + x1) / 2) * k * z, h / 2 - (p[1] - (y0 + y1) / 2) * z]; }
+function frame(w, h, pad) { if (!L.length) return () => [w / 2, h / 2]; const xs = L.map(p => p[0]), ys = L.map(p => p[1]), k = Math.cos(ys[0] * R), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), z = Math.min((w - 2 * pad) / Math.max(0.002, (x1 - x0) * k), (h - 2 * pad) / Math.max(0.002, y1 - y0)); return p => [w / 2 + (p[0] - (x0 + x1) / 2) * k * z, h / 2 - (p[1] - (y0 + y1) / 2) * z]; }
 function paint(c, w, h, pad, s, big) {
   const f = frame(w, h, pad), u = big ? 2.6 : 1; c.lineJoin = c.lineCap = 'round'; let sd = 99; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(255,255,255,${0.12 + r() * 0.3})`; c.beginPath(); c.arc(r() * w, r() * h, (0.5 + r()) * u, 0, 7); c.fill(); }
   c.setLineDash([2 * u, 9 * u]); c.strokeStyle = '#5a67ad'; c.lineWidth = 3 * u; c.beginPath(); L.forEach((p, i) => { const q = f(p); i ? c.lineTo(...q) : c.moveTo(...q); }); c.stroke(); c.setLineDash([]);
   const path = () => { c.beginPath(); c.moveTo(...f(L[0])); for (let i = 1; i < L.length && cum[i] < s; i++) c.lineTo(...f(L[i])); c.lineTo(...f(at(s))); c.stroke(); };
-  if (s > 0) { c.strokeStyle = 'rgba(255,201,51,.13)'; c.lineWidth = 44 * u; path(); c.strokeStyle = 'rgba(255,201,51,.2)'; c.lineWidth = 20 * u; path(); c.strokeStyle = '#ffc933'; c.lineWidth = 5 * u; path(); }
+  if (s > 0 && L.length > 1) { c.strokeStyle = 'rgba(255,201,51,.13)'; c.lineWidth = 44 * u; path(); c.strokeStyle = 'rgba(255,201,51,.2)'; c.lineWidth = 20 * u; path(); c.strokeStyle = '#ffc933'; c.lineWidth = 5 * u; path(); }
   ST.forEach(q => { const [x, y] = f(at(q.s)), d = M.done.includes(q.i); c.fillStyle = d ? STONE[M.done.indexOf(q.i) % 12] : q.s <= s ? '#fff' : '#3b4686'; c.beginPath(); c.arc(x, y, (d ? 9 : 7) * u, 0, 7); c.fill(); if (d && (q.k === 'her' || q.k === 'site')) { c.fillStyle = '#fff'; c.font = `600 ${14 * u}px Rubik,sans-serif`; c.textAlign = x > w / 2 ? 'right' : 'left'; c.direction = 'rtl'; c.fillText(bare(q.k === 'her' ? q.x.h.n : q.x.t.n), x + (x > w / 2 ? -14 : 14) * u, y + 5 * u); } });
   c.fillStyle = '#ffe9a6'; c.font = `${26 * u}px Rubik,sans-serif`; c.textAlign = 'center'; c.strokeStyle = '#0f1538'; c.lineWidth = 4 * u; c.fillStyle = '#ff6b81'; M.hts.forEach(m => { const [x, y] = f(at(m)); c.strokeText('♥', x + 15 * u, y + 9 * u); c.fillText('♥', x + 15 * u, y + 9 * u); }); c.fillStyle = '#ffe9a6'; M.mom.forEach(m => { const [x, y] = f(at(m)); c.strokeText('★', x, y - 8 * u); c.fillText('★', x, y - 8 * u); });
   return f;
@@ -228,6 +238,7 @@ async function send() {
 }
 // ---------- where we are ----------
 function onPos(p, t) {
+  if (OPEN) { if (last && t > last.t && hav(last.p, p) / (t - last.t) * 3600 > 180) { last = { p, t }; return; } grow(p); }      // a leap is not a drive
   const pr = proj(p, M.s || null); if (last && t - last.t > 1500) { const v = hav(last.p, p) / (t - last.t) * 3600; if (v < 160) spd = spd ? spd * 0.6 + v * 0.4 : v; last = { p, t }; } else if (!last) last = { p, t };
   const was = pos, wo = off; pos = p; off = pr.d; if (pr.d < 2000) { if (pr.s > M.s) { M.s = pr.s; keep(); } if (Math.abs(pr.s - jeep) > 15 && $('#map')) moveJeep(pr.s); }
   if (!cardI && !extra && $('#pan')) { const q = ST.find(q => !M.done.includes(q.i) && q.s <= M.s && q.s > M.s - 1500); if (q && pr.d < 2000 && !$('#pan .pop')) return card(q); if (!$('#pan .pop')) panel(); } else if (!was || (wo > 2000) !== (off > 2000)) { if (!cardI && !extra && $('#pan') && !$('#pan .pop')) panel(); }
@@ -242,7 +253,7 @@ async function pull() {
   try { if (GI) { const j = await post({ id: GI.id, m: GI.m, tok: GI.tok }); if (j.on === 2) { liveGone = true; clearInterval(poll); } else if (j.p) { liveT = j.t * 1000; onPos(j.p.map(Number), liveT); } if ($('#pan') && !cardI && !$('#pan .pop')) panel(); return; } const r = await fetch(SRV + '/live?id=' + LIVE, { credentials: 'omit', referrerPolicy: 'no-referrer' }); if (r.status === 404 || r.status === 410) { liveGone = true; clearInterval(poll); } else if (r.ok) { const j = await r.json(); liveT = j.t * 1000; const pr = proj(j.p, M.s || null); if (pr.d < 3000 && pr.s > M.s + 20) { if (cardI) { M.s = pr.s; keep(); } else return moveTo(pr.s, () => { if (!$('#pan .pop')) panel(); }); } } } catch (e) { /* no reception here: the next time */ }
   if (!cardI && !extra && $('#pan') && !$('#pan .pop')) panel();
 }
-function atHome() { homeMode = true; if (watch && !DEMO) navigator.geolocation.clearWatch(watch); play(); if (LIVE && !poll) { poll = setInterval(pull, 60000); pull(); } }
+function atHome() { homeMode = true; if (watch && !DEMO) navigator.geolocation.clearWatch(watch); play(); if (LIVE && !poll) { poll = setInterval(pull, OPEN ? 30000 : 60000); pull(); } }
 app.addEventListener('click', e => {
   if (albClick(e)) return; const t = e.target.closest('button'); if (!t) return; const a = t.dataset.a, q = cardI;
   if (t.dataset.w) { const i = +t.dataset.w; M.who = M.who.includes(i) ? M.who.filter(x => x !== i) : M.who.concat(i); keep(); t.setAttribute('aria-pressed', M.who.includes(i)); return; }
@@ -257,7 +268,7 @@ app.addEventListener('click', e => {
   if (a === 'heart') heartOut(t);
   if (a === 'mom') { if (!M.mom.some(s => Math.abs(s - M.s) < 100)) M.mom = M.mom.concat(M.s).slice(-12); keep(); draw(); t.textContent = '★ נשמר על המפה'; t.disabled = true; }
   if (a === 'next') panel(); if (a === 'ok') won(); if (a === 'bag') bag(); if (a === 'fin') fin(); if (a === 'back') play(); if (a === 'pic') send();
-  if (a === 'reset') { Object.assign(M, { done: [], s: 0, turn: 0, best: '', mom: [], hts: [] }); jeep = 0; keep(); start(); }
+  if (a === 'reset') { Object.assign(M, { done: [], s: 0, turn: 0, best: '', mom: [], hts: [] }); jeep = 0; keep(); if (OPEN) { LS.set(OK, {}); return location.reload(); } start(); }
   if (a === 'far') { const d = Math.abs(+$('#gr').value * 1000 - (TOT - M.s)); won(d < TOT * 0.06 ? 'פגיעה! נשארו ' + km(TOT - M.s) : 'נשארו ' + km(TOT - M.s)); }
   if (a === 'speed') { const v = Math.round(spd), d = Math.abs(+$('#gr').value - v); won(d <= 8 ? `פגיעה! ${v} קמ״ש` : `${v} קמ״ש`); }
   if (a === 'eyes') { t.disabled = true; let n = 30; const z = setInterval(() => { const e = $('#gv'); if (!e || cardI !== q) return clearInterval(z); e.textContent = --n; if (n <= 0) { clearInterval(z); if (navigator.vibrate) navigator.vibrate([80, 80, 80]); won('כמה קולות שמעתם?'); } }, 1000); }
